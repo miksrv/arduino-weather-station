@@ -7,7 +7,6 @@ use App\Libraries\EventFeedBuilder;
 use App\Libraries\ObservatorySafety;
 use App\Models\ForecastWeatherDataModel;
 use App\Models\RawWeatherDataModel;
-use CodeIgniter\Entity\Entity;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\RESTful\ResourceController;
 use DateTime;
@@ -109,10 +108,7 @@ class Current extends ResourceController
 
         try {
             $since        = new DateTime('-' . ObservatorySafety::REPORT_WINDOW_MINUTES . ' minutes', new DateTimeZone('UTC'));
-            $rows         = array_map(
-                static fn ($row): array => $row instanceof Entity ? $row->toRawArray() : (array) $row,
-                $this->weatherDataModel->getRowsSince($since)
-            );
+            $rows         = to_raw_arrays($this->weatherDataModel->getRowsSince($since));
             $forecastRows = $this->forecastModel->getSourceRowsAhead(ObservatorySafety::FORECAST_LOOKAHEAD_HOURS + 1, $now);
 
             $weatherData['precipitation'] = round(ObservatorySafety::precipitation($rows, $now), 2);

@@ -150,9 +150,9 @@ class AnomalyDetector
 
         return $this->checkAllAnomalies(
             new \DateTime($dateStr),
-            $this->_toArrays($hourly),
-            $this->_toArray($dailyRow),
-            $this->_toArrays($tail)
+            to_raw_arrays($hourly),
+            to_raw_array($dailyRow),
+            to_raw_arrays($tail)
         );
     }
 
@@ -452,10 +452,7 @@ class AnomalyDetector
                 ->findAll();
 
             // Reverse to ASC order for checkLateFrost
-            $recentDailyRows = array_reverse(array_map(
-                fn($r) => $r instanceof \CodeIgniter\Entity\Entity ? $r->toRawArray() : (is_array($r) ? $r : (array) $r),
-                $recentDailyRows
-            ));
+            $recentDailyRows = array_reverse(to_raw_arrays($recentDailyRows));
         } catch (\Exception $e) {
             log_message('error', 'AnomalyDetector::checkAllAnomalies fetch daily rows error: ' . $e->getMessage());
             $recentDailyRows = [];
@@ -490,8 +487,8 @@ class AnomalyDetector
         $windZScore = $zScores['windSpeed'] ?? 0.0;
 
         // hourlyRows as plain arrays for all intraday threshold checks
-        $hourlyArr  = $this->_toArrays($recentHourlyRows);
-        $contextArr = $this->_toArrays($contextHourlyRows);
+        $hourlyArr  = to_raw_arrays($recentHourlyRows);
+        $contextArr = to_raw_arrays($contextHourlyRows);
 
         $uvMax = $this->_getMaxUv($hourlyArr);
 
@@ -595,7 +592,7 @@ class AnomalyDetector
             }
 
             foreach (array_values($rows) as $index => $row) {
-                $rowArr  = $row instanceof \CodeIgniter\Entity\Entity ? $row->toRawArray() : (is_array($row) ? $row : (array) $row);
+                $rowArr  = to_raw_array($row);
                 $dateStr = substr((string) ($rowArr['date'] ?? ''), 0, 10);
                 $value   = (float) ($rowArr[$parameter] ?? 0.0);
 
@@ -794,37 +791,13 @@ class AnomalyDetector
             ->where('precipitation IS NOT NULL')
             ->first();
 
-        $arr   = $row ? $this->_toArray($row) : [];
+        $arr   = $row ? to_raw_array($row) : [];
         $first = $arr['first_date'] ?? ($arr['date'] ?? null);
 
         $this->firstPrecipYear       = $first ? (int) substr((string) $first, 0, 4) : null;
         $this->firstPrecipYearLoaded = true;
 
         return $this->firstPrecipYear;
-    }
-
-    /**
-     * Normalises a model row (entity, array or object) to a plain array.
-     *
-     * @param mixed $row
-     * @return array
-     */
-    private function _toArray(mixed $row): array
-    {
-        return $row instanceof \CodeIgniter\Entity\Entity
-            ? $row->toRawArray()
-            : (is_array($row) ? $row : (array) $row);
-    }
-
-    /**
-     * Normalises a list of model rows to plain arrays.
-     *
-     * @param array $rows
-     * @return array
-     */
-    private function _toArrays(array $rows): array
-    {
-        return array_map(fn($r) => $this->_toArray($r), $rows);
     }
 
     /**

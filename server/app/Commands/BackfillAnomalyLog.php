@@ -115,9 +115,7 @@ class BackfillAnomalyLog extends BaseCommand
             foreach ($allDailyRows as $index => $dailyRow) {
                 // DailyAveragesModel returns WeatherDataEntity objects; toRawArray()
                 // gives snake_case column keys (temperature, dew_point, wind_speed …).
-                $rowArr = $dailyRow instanceof \CodeIgniter\Entity\Entity
-                    ? $dailyRow->toRawArray()
-                    : (is_array($dailyRow) ? $dailyRow : (array) $dailyRow);
+                $rowArr = to_raw_array($dailyRow);
 
                 $dateStr = substr((string) ($rowArr['date'] ?? ''), 0, 10);
 

@@ -132,6 +132,20 @@ final class AnomalyControllerTest extends CIUnitTestCase
         $this->assertSame(400, $result->response()->getStatusCode());
     }
 
+    /**
+     * A season that has not started yet must return 400 (keeps arbitrary seasons out of the cache).
+     */
+    public function testHistoryFutureSeasonReturns400(): void
+    {
+        $this->controller(Anomaly::class);
+        $this->request->setMethod('GET');
+        $this->request->setGlobal('get', ['season' => '9998-9999']);
+
+        $result = $this->execute('history');
+
+        $this->assertSame(400, $result->response()->getStatusCode());
+    }
+
     // -------------------------------------------------------------------------
     // history() — happy path
     // -------------------------------------------------------------------------

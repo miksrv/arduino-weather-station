@@ -147,4 +147,47 @@ final class WeatherHelperTest extends CIUnitTestCase
         $result = mmHg_to_hPa(760.0);
         $this->assertSame(1013, $result);
     }
+
+    // -------------------------------------------------------------------------
+    // to_raw_array / to_raw_arrays
+    // -------------------------------------------------------------------------
+
+    /**
+     * An Entity is turned into its column-keyed raw attributes.
+     */
+    public function testToRawArrayUnwrapsEntity(): void
+    {
+        $entity = new \App\Entities\WeatherDataEntity(['temperature' => 1.5, 'wind_speed' => 3.0]);
+
+        $result = to_raw_array($entity);
+
+        $this->assertSame(1.5, $result['temperature']);
+        $this->assertSame(3.0, $result['wind_speed']);
+    }
+
+    /**
+     * Arrays pass through; objects are cast.
+     */
+    public function testToRawArrayPassesArraysAndCastsObjects(): void
+    {
+        $this->assertSame(['a' => 1], to_raw_array(['a' => 1]));
+        $this->assertSame(['a' => 1], to_raw_array((object) ['a' => 1]));
+    }
+
+    /**
+     * A list of mixed rows is normalised element by element, keeping the order.
+     */
+    public function testToRawArraysNormalisesEveryRow(): void
+    {
+        $rows = [
+            new \App\Entities\WeatherDataEntity(['temperature' => 1.0]),
+            ['temperature' => 2.0],
+            (object) ['temperature' => 3.0],
+        ];
+
+        $result = to_raw_arrays($rows);
+
+        $this->assertSame([1.0, 2.0, 3.0], array_column($result, 'temperature'));
+        $this->assertSame([], to_raw_arrays([]));
+    }
 }

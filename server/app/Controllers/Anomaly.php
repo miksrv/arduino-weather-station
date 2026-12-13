@@ -8,7 +8,6 @@ use App\Models\AnomalyLogModel;
 use App\Models\AnomalyModel;
 use App\Models\DailyAveragesModel;
 use App\Models\HourlyAveragesModel;
-use CodeIgniter\Entity\Entity;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\RESTful\ResourceController;
 use DateTime;
@@ -88,10 +87,7 @@ class Anomaly extends ResourceController
                 ->orderBy('date', 'DESC')
                 ->findAll();
 
-            $recentHourlyArr = array_map(
-                fn($r) => $r instanceof Entity ? $r->toRawArray() : (is_array($r) ? $r : (array) $r),
-                $recentHourly
-            );
+            $recentHourlyArr = to_raw_arrays($recentHourly);
 
             $anomalyStates = $this->detector->checkAllAnomalies($today, $recentHourlyArr, $todayRow);
 
@@ -147,6 +143,10 @@ class Anomaly extends ResourceController
             return $this->failValidationErrors('Season start year must be >= 2022');
         }
 
+        if ($startYear > (int) date('Y')) {
+            return $this->failValidationErrors('Season start year cannot be in the future');
+        }
+
         if ($endYear !== $startYear + 1) {
             return $this->failValidationErrors('Season end year must be start year + 1');
         }
@@ -169,10 +169,7 @@ class Anomaly extends ResourceController
                 ->orderBy('date', 'ASC')
                 ->findAll();
 
-            $rowsArr = array_map(
-                fn($r) => $r instanceof Entity ? $r->toRawArray() : (is_array($r) ? $r : (array) $r),
-                $rows
-            );
+            $rowsArr = to_raw_arrays($rows);
 
             $sweSeries = $snowpack->computeSWESeries($rowsArr);
 
@@ -212,7 +209,7 @@ class Anomaly extends ResourceController
                 return [];
             }
 
-            return $row instanceof Entity ? $row->toRawArray() : (is_array($row) ? $row : (array) $row);
+            return to_raw_array($row);
         } catch (Exception $e) {
             log_message('error', 'Anomaly::_fetchTodayRow error: ' . $e->getMessage());
             return [];
