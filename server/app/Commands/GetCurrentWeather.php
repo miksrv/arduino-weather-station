@@ -140,7 +140,11 @@ class GetCurrentWeather extends BaseCommand
                 $hourlyAverageEntity->id = $existingRecordData->id;
             }
 
-            $hourlyAveragesModel->save($hourlyAverageEntity);
+            if (!$hourlyAveragesModel->save($hourlyAverageEntity)) {
+                log_message('error', 'Failed to save hourly average for ' . $data['date'] . ', errors: ' . json_encode($hourlyAveragesModel->errors()));
+                continue;
+            }
+
             $count++;
         }
 
@@ -173,7 +177,11 @@ class GetCurrentWeather extends BaseCommand
                 $dailyAverageEntity->id = $existingRecordData->id;
             }
 
-            $dailyAveragesModel->save($dailyAverageEntity);
+            if (!$dailyAveragesModel->save($dailyAverageEntity)) {
+                log_message('error', 'Failed to save daily average for ' . $data['date'] . ', errors: ' . json_encode($dailyAveragesModel->errors()));
+                continue;
+            }
+
             $count++;
         }
 
