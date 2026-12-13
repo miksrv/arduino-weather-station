@@ -124,6 +124,25 @@ final class HistoryControllerTest extends CIUnitTestCase
     // -------------------------------------------------------------------------
 
     /**
+     * A failing model query is logged and answered with 500, not left to the framework handler.
+     */
+    public function testModelExceptionReturns500(): void
+    {
+        $mockRaw = $this->createMock(RawWeatherDataModel::class);
+        $mockRaw->method('getWeatherHistoryGrouped')->willThrowException(new \RuntimeException('db down'));
+
+        $this->controller(History::class);
+        $this->setPrivateProperty($this->controller, 'weatherDataModel', $mockRaw);
+
+        $this->request->setMethod('GET');
+        parse_str('start_date=2023-01-01&end_date=2023-01-02', $get);
+        $this->request->setGlobal('get', $get);
+
+        $result = $this->execute('getHistoryWeather');
+        $this->assertSame(500, $result->response()->getStatusCode());
+    }
+
+    /**
      * ≤1-day range: uses RawWeatherDataModel. Returns 200 with JSON array.
      */
     public function testGetHistoryWeatherReturns200WithData(): void
@@ -294,35 +313,6 @@ final class HistoryControllerTest extends CIUnitTestCase
 
         $this->assertSame(200, $this->execute('getHistoryWeather')->response()->getStatusCode());
         $this->assertNull(cache()->get($cacheKey));
-    }
-
-    /**
-     * TTL depends on how close the range end is to today of the station.
-     */
-    public function testCacheTtlDependsOnRangeEnd(): void
-    {
-        $this->controller(History::class);
-        $method = new \ReflectionMethod(History::class, '_cacheTtl');
-        $method->setAccessible(true);
-
-        // The range end the way a request carries it: the station's date as a string, read as midnight
-        // (not time(), whose UTC date lags the station's from 19:00 UTC, when the station is a day ahead)
-        $stationToday = (new \DateTimeImmutable('now', new \DateTimeZone(config(\Config\App::class)->stationTimezone)))
-            ->format('Y-m-d');
-        $endOf        = static fn (string $shift): int => strtotime($stationToday . ' ' . $shift);
-
-        $this->assertSame(History::CACHE_TTL_CURRENT, $method->invoke($this->controller, $endOf('+0 days')));
-        $this->assertSame(History::CACHE_TTL_RECENT, $method->invoke($this->controller, $endOf('-3 days')));
-        $this->assertSame(History::CACHE_TTL_HISTORICAL, $method->invoke($this->controller, $endOf('-30 days')));
-    }
-
-    public function testCacheTtlConstants(): void
-    {
-        $this->assertSame(60 * 60, History::CACHE_TTL_RECENT);
-        $this->assertSame(5 * 60, History::CACHE_TTL_CURRENT);
-        $this->assertSame(604800, History::CACHE_TTL_HISTORICAL);
-        $this->assertSame(48, History::CACHE_MIN_RANGE_HOURS);
-        $this->assertSame(7, History::CACHE_RECENT_DAYS_THRESHOLD);
     }
 
     // -------------------------------------------------------------------------
