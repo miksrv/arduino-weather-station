@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Provider } from 'react-redux'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
@@ -8,11 +9,11 @@ import { AppProps } from 'next/app'
 import { Geist, Geist_Mono } from 'next/font/google'
 import Head from 'next/head'
 import Script from 'next/script'
-// import { useReportWebVitals } from 'next/web-vitals'
 import { appWithTranslation, useTranslation } from 'next-i18next/pages'
 import { generateDefaultSeo } from 'next-seo/pages'
 import { ThemeProvider } from 'next-themes'
 import NextNProgress from 'nextjs-progressbar'
+import { setupListeners } from '@reduxjs/toolkit/query'
 
 import { wrapper } from '@/api/store'
 import useServiceWorker from '@/hooks/useServiceWorker'
@@ -39,6 +40,9 @@ const App = ({ Component, pageProps }: AppProps) => {
     const { store } = wrapper.useWrappedStore(pageProps)
 
     useServiceWorker(process.env.NODE_ENV === 'production')
+
+    // Focus and online/offline events for `refetchOnFocus` / `refetchOnReconnect` (see `api.ts`)
+    useEffect(() => setupListeners(store.dispatch), [store])
 
     // Set during render (not in an effect), so the server render formats dates in the page's language too.
     // The visitor's language choice lives in the NEXT_LOCALE cookie (Next.js redirects `/` by it); a link to

@@ -10,16 +10,13 @@ import { encodeQueryData } from '@/tools/helpers'
 
 const isHydrateAction = (action: Action): action is PayloadAction<RootState> => action.type === HYDRATE
 
+/** Data older than this (counted from when it was fetched, on the server or here) is refetched on mount. */
+export const REFETCH_STALE_AFTER_SECONDS = 60
+
 export const urlAPI = process.env.NEXT_PUBLIC_API_HOST || 'http://localhost:8080/'
 
 const extractErrorMessage = (response: FetchBaseQueryError): string | undefined =>
     (response.data as APIErrorType | undefined)?.messages?.error
-
-// export const isApiValidationErrors = <T>(response: unknown): response is ApiTypes.ApiResponseError<T> =>
-//     typeof response === 'object' &&
-//     response != null &&
-//     'messages' in response &&
-//     typeof (response as any).messages === 'object'
 
 export const API = createApi({
     baseQuery: fetchBaseQuery({
@@ -94,6 +91,14 @@ export const API = createApi({
             return action.payload[reducerPath]
         }
     },
+    // A page can come with data rendered long ago: the service worker serves its last copy of a page when the
+    // site is down, and that HTML carries the old server state. Such data is refetched on mount instead of
+    // waiting for the first polling tick; a fresh server render (younger than this) is reused as is.
+    refetchOnMountOrArgChange: REFETCH_STALE_AFTER_SECONDS,
+    // Coming back to a tab or a phone waking up: polling timers are throttled in the background, so data older
+    // than this is requested again now. A number (not `true`) skips fresh data: quick tab switches stay free.
+    refetchOnFocus: REFETCH_STALE_AFTER_SECONDS,
+    refetchOnReconnect: REFETCH_STALE_AFTER_SECONDS,
     reducerPath: 'api',
     tagTypes: ['Current', 'History', 'Heatmap', 'Forecast', 'Anomaly', 'Precipitation', 'Climate', 'Events']
 })
