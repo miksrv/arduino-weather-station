@@ -3,11 +3,10 @@ import { useEffect, useMemo, useState } from 'react'
 import type { GetServerSidePropsResult, NextPage } from 'next'
 import Head from 'next/head'
 import { useTranslation } from 'next-i18next/pages'
-import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations'
 import { generateNextSeo } from 'next-seo/pages'
 
-import { API, setLocale } from '@/api'
-import { prefetchQueries } from '@/api/ssr'
+import { API } from '@/api'
+import { preparePage } from '@/api/ssr'
 import { useAppDispatch, wrapper } from '@/api/store'
 import AppLayout from '@/components/app-layout'
 import PageHeader from '@/components/page-header'
@@ -17,7 +16,6 @@ import WidgetMonthlyNormals from '@/components/widget-monthly-normals'
 import WidgetWarmingStripes from '@/components/widget-warming-stripes'
 import { getCurrentDate } from '@/tools/date'
 import { getPageSeo } from '@/tools/seo'
-import { LocaleType } from '@/tools/types'
 
 const START_YEAR = 2022
 
@@ -155,12 +153,10 @@ const ClimatePage: NextPage = () => {
 export const getServerSideProps = wrapper.getServerSideProps(
     (store) =>
         async (context): Promise<GetServerSidePropsResult<object>> => {
-            const locale: LocaleType = (context.locale as LocaleType) ?? 'en'
-            const translations = await serverSideTranslations(locale, ['common'])
-
-            store.dispatch(setLocale(locale))
-
-            await prefetchQueries(store, [API.endpoints.getClimate.initiate()])
+            const translations = await preparePage(store, context.locale, [
+                API.endpoints.getCurrent.initiate(),
+                API.endpoints.getClimate.initiate()
+            ])
 
             return { props: { ...translations } }
         }

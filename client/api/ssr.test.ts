@@ -1,5 +1,12 @@
-import { prefetchQueries } from './ssr'
+import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations'
+
+import { setLocale } from './applicationSlice'
+import { prefetchQueries, preparePage } from './ssr'
 import type { AppStore } from './store'
+
+jest.mock('next-i18next/pages/serverSideTranslations', () => ({
+    serverSideTranslations: jest.fn(async () => ({ _nextI18Next: 'translations' }))
+}))
 
 jest.mock('./api', () => ({
     API: { util: { getRunningQueriesThunk: () => 'running-queries' } }
@@ -53,5 +60,34 @@ describe('prefetchQueries', () => {
         jest.advanceTimersByTime(1000)
 
         await expect(prefetch).resolves.toBeUndefined()
+    })
+})
+
+describe('preparePage', () => {
+    it('loads the translations, stores the locale and returns the translations', async () => {
+        const { store, dispatch } = makeStore([])
+
+        await expect(preparePage(store, 'ru')).resolves.toStrictEqual({ _nextI18Next: 'translations' })
+
+        expect(serverSideTranslations).toHaveBeenCalledWith('ru', ['common'])
+        expect(dispatch).toHaveBeenCalledWith(setLocale('ru'))
+    })
+
+    it('falls back to en and prefetches the given queries', async () => {
+        const { store, dispatch } = makeStore([])
+
+        await preparePage(store, undefined, ['a' as never])
+
+        expect(serverSideTranslations).toHaveBeenCalledWith('en', ['common'])
+        expect(dispatch).toHaveBeenCalledWith(setLocale('en'))
+        expect(dispatch).toHaveBeenCalledWith('a')
+    })
+
+    it('skips the prefetch when there are no queries', async () => {
+        const { store, dispatch } = makeStore([])
+
+        await preparePage(store, 'en')
+
+        expect(dispatch).not.toHaveBeenCalledWith('running-queries')
     })
 })

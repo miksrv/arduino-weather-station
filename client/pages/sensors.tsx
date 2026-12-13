@@ -3,11 +3,10 @@ import { useMemo } from 'react'
 import type { GetServerSidePropsResult, NextPage } from 'next'
 import Head from 'next/head'
 import { useTranslation } from 'next-i18next/pages'
-import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations'
 import { generateNextSeo } from 'next-seo/pages'
 
-import { API, setLocale } from '@/api'
-import { prefetchQueries } from '@/api/ssr'
+import { API } from '@/api'
+import { preparePage } from '@/api/ssr'
 import { wrapper } from '@/api/store'
 import AppLayout from '@/components/app-layout'
 import PageHeader from '@/components/page-header'
@@ -16,7 +15,6 @@ import { EVENTS_QUERY, POLLING_INTERVAL_CURRENT } from '@/tools/constants'
 import { getRecentDateRange } from '@/tools/date'
 import { round } from '@/tools/helpers'
 import { getPageSeo } from '@/tools/seo'
-import { LocaleType } from '@/tools/types'
 import {
     convertHpaToMmHg,
     filterRecentData,
@@ -52,7 +50,6 @@ const IndexPage: NextPage<IndexPageProps> = () => {
         pollingInterval: POLLING_INTERVAL_CURRENT
     })
 
-    // const history12HoursData = useMemo(() => filterRecentData(history, 12), [history])
     const history24HoursData = useMemo(() => filterRecentData(history, 24), [history])
 
     const pressureHistory24HoursMmHg = useMemo(
@@ -242,12 +239,7 @@ const IndexPage: NextPage<IndexPageProps> = () => {
 export const getServerSideProps = wrapper.getServerSideProps(
     (store) =>
         async (context): Promise<GetServerSidePropsResult<IndexPageProps>> => {
-            const locale: LocaleType = (context.locale as LocaleType) ?? 'en'
-            const translations = await serverSideTranslations(locale, ['common'])
-
-            store.dispatch(setLocale(locale))
-
-            await prefetchQueries(store, [
+            const translations = await preparePage(store, context.locale, [
                 API.endpoints.getCurrent.initiate(),
                 API.endpoints.getEvents.initiate(EVENTS_QUERY)
             ])

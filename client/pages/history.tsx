@@ -5,11 +5,11 @@ import type { GetServerSidePropsResult, NextPage } from 'next'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
 import { useTranslation } from 'next-i18next/pages'
-import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations'
 import { generateNextSeo } from 'next-seo/pages'
 
-import { API, ApiType, setLocale } from '@/api'
+import { API, ApiType } from '@/api'
 import { urlAPI } from '@/api/api'
+import { preparePage } from '@/api/ssr'
 import { wrapper } from '@/api/store'
 import { Maybe } from '@/api/types'
 import AppLayout from '@/components/app-layout'
@@ -19,15 +19,13 @@ import { POLLING_INTERVAL_CURRENT } from '@/tools/constants'
 import { formatDate, getCurrentDate, getDateTimeFormat, getYesterdayDate, isValidDateString } from '@/tools/date'
 import { encodeQueryData } from '@/tools/helpers'
 import { getPageSeo } from '@/tools/seo'
-import { LocaleType } from '@/tools/types'
 
 interface HistoryPageProps {
     initialStartDate?: string
     initialEndDate?: string
-    hasDateParams: boolean
 }
 
-const HistoryPage: NextPage<HistoryPageProps> = ({ initialStartDate, initialEndDate, hasDateParams }) => {
+const HistoryPage: NextPage<HistoryPageProps> = ({ initialStartDate, initialEndDate }) => {
     const router = useRouter()
     const { i18n, t } = useTranslation()
 
@@ -85,8 +83,7 @@ const HistoryPage: NextPage<HistoryPageProps> = ({ initialStartDate, initialEndD
                         title: t('history-page-title'),
                         description: t('history-page-description'),
                         siteName: t('weather-in-orenburg'),
-                        image: 'history',
-                        noindex: hasDateParams
+                        image: 'history'
                     })
                 )}
             </Head>
@@ -157,10 +154,7 @@ const HistoryPage: NextPage<HistoryPageProps> = ({ initialStartDate, initialEndD
 export const getServerSideProps = wrapper.getServerSideProps(
     (store) =>
         async (context): Promise<GetServerSidePropsResult<HistoryPageProps>> => {
-            const locale: LocaleType = (context.locale as LocaleType) ?? 'en'
-            const translations = await serverSideTranslations(locale, ['common'])
-
-            store.dispatch(setLocale(locale))
+            const translations = await preparePage(store, context.locale)
 
             const { end_date, start_date } = context.query
             const hasValidPeriod = isValidDateString(start_date) && isValidDateString(end_date)
@@ -168,7 +162,6 @@ export const getServerSideProps = wrapper.getServerSideProps(
             return {
                 props: {
                     ...translations,
-                    hasDateParams: Boolean(start_date || end_date),
                     ...(hasValidPeriod ? { initialEndDate: end_date, initialStartDate: start_date } : {})
                 }
             }
