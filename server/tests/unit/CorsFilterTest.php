@@ -1,9 +1,6 @@
 <?php
 
 use App\Filters\CorsFilter;
-use CodeIgniter\HTTP\IncomingRequest;
-use CodeIgniter\HTTP\Response;
-use CodeIgniter\HTTP\SiteURIFactory;
 use CodeIgniter\Test\CIUnitTestCase;
 use Config\App;
 

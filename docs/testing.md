@@ -17,8 +17,6 @@
 | Directory                 | Type              | Description                                        |
 |---------------------------|-------------------|----------------------------------------------------|
 | `server/tests/unit/`      | Unit tests        | Controllers, models, libraries, filters, commands — models and the DB are mocked |
-| `server/tests/database/`  | Example           | CodeIgniter's example database test (in-memory SQLite) |
-| `server/tests/session/`   | Example           | CodeIgniter's example session test                 |
 
 ### Running Tests
 
