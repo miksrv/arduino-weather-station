@@ -1,6 +1,7 @@
 // Service worker: keeps the app usable on a flaky or missing connection.
 // - build assets, fonts and icons: cache first (file names are hashed or never change);
-// - pages, Next.js data and API GETs: network first with a timeout, the last copy when offline;
+// - pages, Next.js data and API GETs: network first with a timeout, the last copy when offline or the server is down
+//   (a cached page carries old server state: the client refetches it from the API on mount, see api/api.ts);
 // - a navigation with no copy at all gets /offline.html.
 // The API origin comes from the registration URL (`/sw.js?api=<origin>`).
 // Bump VERSION when a non-hashed asset changes (icons, offline page): the old caches are dropped on activate.
@@ -101,7 +102,8 @@ const cacheFirst = async (request) => {
     return response
 }
 
-// The network answers within the timeout, or the cached copy does; with no copy the network gets all the time it needs
+// The network answers within the timeout, or the cached copy does; with no copy the network gets all the time it needs.
+// A 5xx from a proxy in front of a dead origin (502/503/504) is a failed network, not an answer: the cached copy wins.
 const networkFirst = async (request, key = request) => {
     const cached = await caches.match(key)
     const network = fetch(request).then((response) => {
@@ -116,9 +118,16 @@ const networkFirst = async (request, key = request) => {
         return network
     }
 
+    const answer = network.then((response) => {
+        if (response.status >= 500) {
+            throw new Error(`Server error ${response.status}`)
+        }
+
+        return response
+    })
     const timeout = new Promise((resolve) => setTimeout(() => resolve(cached), NETWORK_TIMEOUT))
 
-    return Promise.race([network.catch(() => cached), timeout])
+    return Promise.race([answer.catch(() => cached), timeout])
 }
 
 // Oldest entries go first (Cache keeps insertion order); the precached files are never evicted
