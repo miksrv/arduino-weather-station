@@ -9,6 +9,7 @@
 - The app bar computes the reading age after mount, so a cached page hydrates without a mismatch
 - API: removed the default 2-day `Expires` from `.htaccess`, which added a second `Cache-Control: max-age=172800` to every response (including `/current/text`)
 - API: JSON and CSV responses are gzip-compressed; dropped `Vary: User-Agent`
+- API: conditional requests still get 304 when Apache appends `-gzip` to the ETag of a compressed response
 - API: history/heatmap grouping uses fixed interval lengths (no off-by-one-second buckets); history and heatmap DB errors return a JSON 500
 - API: tiny sensor values (e.g. UV 1e-5) no longer reject the whole station reading; failed hourly/daily average saves are logged
 - API: `/anomaly/history` rejects seasons in the future
