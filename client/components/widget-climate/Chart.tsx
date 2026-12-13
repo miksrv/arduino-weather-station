@@ -5,7 +5,7 @@ import type { CallbackDataParams, TopLevelFormatterParams } from 'echarts/types/
 import { useTheme } from 'next-themes'
 
 import EChart from '@/components/echart'
-import { getChartTokens, getChartTooltipStyle, getEChartBaseConfig } from '@/tools'
+import { getChartTokens, getChartTooltipRow, getChartTooltipStyle, getEChartBaseConfig } from '@/tools'
 import { formatDateFromUTC } from '@/tools/date'
 import { round } from '@/tools/helpers'
 
@@ -53,13 +53,15 @@ const Chart: React.FC<ChartProps> = ({ data, height }) => {
 
                 // Loop through each element in arr to display the values (yAxis)
                 arr.forEach((item: AxisCallbackDataParams) => {
-                    const colorSquare = `<span class="${styles.icon}" style="background-color: ${String(item.color ?? '')};"></span>`
                     const value = Array.isArray(item.value) ? item.value[1] : item.value
-                    const seriesValue = `<span class="${styles.value}">${String(value ?? '---')} °C</span>`
-                    const seriesName = `<span class="${styles.label}">${String(item.seriesName ?? '')}${seriesValue}</span>`
-
-                    const row = `<div class="${styles.chartTooltipItem}">${colorSquare} ${seriesName}</div>`
-                    tooltipContent.push(row)
+                    tooltipContent.push(
+                        getChartTooltipRow(
+                            styles,
+                            String(item.color ?? ''),
+                            String(item.seriesName ?? ''),
+                            `${String(value ?? '---')} °C`
+                        )
+                    )
                 })
 
                 // Return the merged contents of the tooltip

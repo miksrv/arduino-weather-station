@@ -1,1 +1,7 @@
-export { getChartTokens, getChartTooltipStyle, getEChartBaseConfig, verticalGradient } from './echart'
+export {
+    getChartTokens,
+    getChartTooltipRow,
+    getChartTooltipStyle,
+    getEChartBaseConfig,
+    verticalGradient
+} from './echart'

@@ -7,7 +7,7 @@ import { useTranslation } from 'next-i18next/pages'
 import { useTheme } from 'next-themes'
 
 import EChart from '@/components/echart'
-import { getChartTokens, getChartTooltipStyle } from '@/tools'
+import { getChartTokens, getChartTooltipRow, getChartTooltipStyle } from '@/tools'
 import { getColor } from '@/tools/colors'
 
 import styles from './styles.module.sass'
@@ -56,12 +56,14 @@ const WidgetPrecipChart: React.FC<WidgetPrecipChartProps> = ({ loading, monthlyT
                     }
 
                     arr.forEach((item: CallbackDataParams) => {
-                        const colorSquare = `<span class="${styles.icon}" style="background-color: ${String(item.color ?? '')};"></span>`
-                        const seriesValue = `<span class="${styles.value}">${String(item.value ?? '---')} ${t('millimeters')}</span>`
-                        const seriesName = `<span class="${styles.label}">${t('precipitation')}${seriesValue}</span>`
-
-                        const row = `<div class="${styles.chartTooltipItem}">${colorSquare} ${seriesName}</div>`
-                        tooltipContent.push(row)
+                        tooltipContent.push(
+                            getChartTooltipRow(
+                                styles,
+                                String(item.color ?? ''),
+                                t('precipitation'),
+                                `${String(item.value ?? '---')} ${t('millimeters')}`
+                            )
+                        )
                     })
 
                     return tooltipContent.join('')

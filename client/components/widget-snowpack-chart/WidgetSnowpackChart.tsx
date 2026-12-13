@@ -7,7 +7,7 @@ import { useTheme } from 'next-themes'
 
 import { ApiType } from '@/api'
 import EChart from '@/components/echart'
-import { getChartTokens, getChartTooltipStyle, getEChartBaseConfig } from '@/tools'
+import { getChartTokens, getChartTooltipRow, getChartTooltipStyle, getEChartBaseConfig } from '@/tools'
 import { formatDate } from '@/tools/date'
 
 import { ComparisonTable } from './ComparisonTable'
@@ -149,11 +149,10 @@ const WidgetSnowpackChart: React.FC<WidgetSnowpackChartProps> = ({
                     )
 
                     paramsArr.forEach((item) => {
-                        const colorSquare = `<span class="${styles.icon}" style="background-color: ${item.color};"></span>`
-                        const seriesValue = `<span class="${styles.value}">${item.value?.[1] !== undefined ? Math.round(item.value[1] * 100) / 100 : '---'} ${t('swe-unit')}</span>`
-                        const seriesName = `<span class="${styles.label}">${item.seriesName}${seriesValue}</span>`
-                        const row = `<div class="${styles.chartTooltipItem}">${colorSquare} ${seriesName}</div>`
-                        tooltipContent.push(row)
+                        const value = item.value?.[1] !== undefined ? Math.round(item.value[1] * 100) / 100 : '---'
+                        tooltipContent.push(
+                            getChartTooltipRow(styles, item.color, item.seriesName, `${value} ${t('swe-unit')}`)
+                        )
                     })
 
                     return tooltipContent.join('')
@@ -245,11 +244,9 @@ const WidgetSnowpackChart: React.FC<WidgetSnowpackChartProps> = ({
                     )
 
                     arr.filter((p) => p.value[1] !== undefined).forEach((item) => {
-                        const colorSquare = `<span class="${styles.icon}" style="background-color: ${item.color};"></span>`
-                        const seriesValue = `<span class="${styles.value}">${item.value?.[1] ?? '---'} °C</span>`
-                        const seriesName = `<span class="${styles.label}">${item.seriesName}${seriesValue}</span>`
-                        const row = `<div class="${styles.chartTooltipItem}">${colorSquare} ${seriesName}</div>`
-                        tooltipContent.push(row)
+                        tooltipContent.push(
+                            getChartTooltipRow(styles, item.color, item.seriesName, `${item.value?.[1] ?? '---'} °C`)
+                        )
                     })
 
                     return tooltipContent.join('')
