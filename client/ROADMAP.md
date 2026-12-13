@@ -154,9 +154,9 @@ The PM2 deployment config commits the production service name (`meteo.miksoft.pr
 
 ### SEC-08 · `localStorage` data deserialised without runtime schema validation [LOW]
 
-**Files:** `hooks/useLocalStorage.ts`, `tools/localstorage.ts`
+**Files:** `hooks/useLocalStorage.ts`
 
-Both files parse JSON from `localStorage` and immediately cast the result to a typed interface with no runtime field validation. Add a lightweight runtime validator (e.g., a shape-check function) before casting.
+The hook parses JSON from `localStorage` and immediately casts the result to a typed interface with no runtime field validation. Add a lightweight runtime validator (e.g., a shape-check function) before casting.
 
 ---
 

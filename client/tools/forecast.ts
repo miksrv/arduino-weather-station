@@ -118,10 +118,6 @@ export const findToday = (
     return days?.find((day) => day.date && getDate(day.date).format('YYYY-MM-DD') === today)
 }
 
-/** Total precipitation of a list of hours, mm */
-export const sumHourlyPrecipitation = (hours?: ApiModel.Forecast[]): number =>
-    Math.round((hours ?? []).reduce((total, hour) => total + (hour.precipitation ?? 0), 0) * 10) / 10
-
 /**
  * The phrases of a day summary, as i18n keys with their values, in reading order:
  * the condition, the temperature span, the precipitation, the wind. The component joins the translations.

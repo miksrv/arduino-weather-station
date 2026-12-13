@@ -23,7 +23,7 @@ You work exclusively within the `/client` directory:
 - `public/locales/` — i18n translation files (`en/`, `ru/`)
 - `styles/` — Global SASS, design tokens (`theme.css`, light/dark), mixins (`mixins.sass`, `typography.sass`)
 - `tools/` — Utility functions and their unit tests
-- `ui/` — Small UI primitives (theme-switcher, comparison-icon, scroll-rail)
+- `ui/` — Small UI primitives (theme-switcher, scroll-rail)
 
 ---
 
