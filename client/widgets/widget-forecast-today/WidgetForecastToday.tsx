@@ -61,7 +61,7 @@ const WidgetForecastToday: React.FC<WidgetForecastTodayProps> = ({ current, toda
 
     const summary = today
         ? getDaySummary(today)
-              .map(({ key, values }) => t(key, values))
+              .map(({ key, values }) => t(key, values ?? {}))
               .join(' ')
         : ''
 

@@ -21,7 +21,11 @@ export interface EventDisplay {
     message: string
 }
 
-type TranslateFn = (key: string, options?: Record<string, unknown>) => string
+// Two overloads rather than an optional `options`: i18next's `t` takes no `undefined` for its options
+interface TranslateFn {
+    (key: string): string
+    (key: string, options: Record<string, unknown>): string
+}
 
 /**
  * Maps a structured event from the /events feed to the icon, colour category, and localized
