@@ -414,45 +414,6 @@ final class AnomalyLogModelTest extends CIUnitTestCase
     }
 
     // -------------------------------------------------------------------------
-    // getOpenByType()
-    // -------------------------------------------------------------------------
-
-    /**
-     * When first() returns a row, getOpenByType() must return it as an array.
-     */
-    public function testGetOpenByTypeReturnsArrayWhenRowFound(): void
-    {
-        $stub = $this->getMockBuilder(AnomalyLogModel::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['first'])
-            ->getMock();
-
-        $stub->method('first')->willReturn(['id' => 5, 'type' => 'heat_wave', 'end_date' => null]);
-
-        $result = $stub->getOpenByType('heat_wave');
-
-        $this->assertIsArray($result);
-        $this->assertSame('heat_wave', $result['type']);
-    }
-
-    /**
-     * When first() returns null, getOpenByType() must return null.
-     */
-    public function testGetOpenByTypeReturnsNullWhenNoRow(): void
-    {
-        $stub = $this->getMockBuilder(AnomalyLogModel::class)
-            ->disableOriginalConstructor()
-            ->onlyMethods(['first'])
-            ->getMock();
-
-        $stub->method('first')->willReturn(null);
-
-        $result = $stub->getOpenByType('heat_wave');
-
-        $this->assertNull($result);
-    }
-
-    // -------------------------------------------------------------------------
     // getHistory()
     // -------------------------------------------------------------------------
 

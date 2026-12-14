@@ -3,12 +3,11 @@
 namespace App\Controllers;
 
 use App\Entities\WeatherData;
+use App\Libraries\DateRangeValidator;
+use App\Libraries\StationTime;
 use App\Models\RawWeatherDataModel;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\RESTful\ResourceController;
-use Config\App;
-use DateTimeImmutable;
-use DateTimeZone;
 use Exception;
 
 /**
@@ -20,21 +19,6 @@ use Exception;
  */
 class Heatmap extends ResourceController
 {
-    /** @var int Cache TTL for ranges that include today of the station (5 minutes; the client polls them) */
-    public const CACHE_TTL_CURRENT = 5 * 60;
-
-    /** @var int Cache TTL for ranges ending within the last few days (1 hour) */
-    public const CACHE_TTL_RECENT = 60 * 60;
-
-    /** @var int Cache TTL for purely historical requests (7 days; always finite so rebuilt aggregates show up) */
-    public const CACHE_TTL_HISTORICAL = 7 * 24 * 60 * 60;
-
-    /** @var int Minimum range in hours to enable caching */
-    public const CACHE_MIN_RANGE_HOURS = 48;
-
-    /** @var int Number of days to consider data as "recent" (not fully historical) */
-    public const CACHE_RECENT_DAYS_THRESHOLD = 7;
-
     protected $format = 'json';
 
     /**
@@ -77,25 +61,16 @@ class Heatmap extends ResourceController
             return $this->failValidationErrors('Invalid or missing type parameter. Valid values: ' . implode(', ', $validTypes));
         }
 
-        // Validate presence of date parameters
-        if (!$rawStartDate || !$rawEndDate) {
-            return $this->failValidationErrors('Missing required parameters: start_date or end_date');
+        $parsed = DateRangeValidator::parse($rawStartDate, $rawEndDate);
+
+        if (is_string($parsed)) {
+            return $this->failValidationErrors($parsed);
         }
 
-        if (!is_string($rawStartDate) || !is_string($rawEndDate)) {
-            return $this->failValidationErrors('Invalid date format');
-        }
-
-        $startTimestamp = strtotime($rawStartDate);
-        $endTimestamp   = strtotime($rawEndDate);
-
-        if ($startTimestamp === false || $endTimestamp === false) {
-            return $this->failValidationErrors('Invalid date format');
-        }
+        [$startTimestamp, $endTimestamp] = $parsed;
 
         // "Today" is a day of the station's time zone: compare the (midnight) start with the end of that day
-        $stationZone      = new DateTimeZone(config(App::class)->stationTimezone);
-        $stationToday     = (new DateTimeImmutable('now', $stationZone))->format('Y-m-d');
+        $stationToday     = StationTime::today();
         $currentTimestamp = strtotime($stationToday . ' 23:59:59');
         $minTimestamp     = strtotime('2020-01-01');
 
@@ -103,27 +78,49 @@ class Heatmap extends ResourceController
             return $this->failValidationErrors('Date is out of valid range. It cannot be in the future or before 2020-01-01.');
         }
 
-        if ($endTimestamp < $startTimestamp) {
-            return $this->failValidationErrors('end_date cannot be earlier than start_date');
-        }
+        $rangeError = DateRangeValidator::checkOrderAndLength($startTimestamp, $endTimestamp);
 
-        if ($endTimestamp - $startTimestamp > 366 * 86400) {
-            return $this->failValidationErrors('Date range cannot exceed 366 days.');
+        if ($rangeError !== null) {
+            return $this->failValidationErrors($rangeError);
         }
 
         // Normalise dates to full days of the station's time zone (the client lays the grid out in local days),
         // then convert the boundaries to UTC, which the readings are stored in
-        $utcZone     = new DateTimeZone('UTC');
-        $startDate   = (new DateTimeImmutable(date('Y-m-d 00:00:00', $startTimestamp), $stationZone))
-            ->setTimezone($utcZone)
-            ->format('Y-m-d H:i:s');
-        $endDate     = (new DateTimeImmutable(date('Y-m-d 23:59:59', $endTimestamp), $stationZone))
-            ->setTimezone($utcZone)
-            ->format('Y-m-d H:i:s');
+        $startDate  = StationTime::toUtc(date('Y-m-d 00:00:00', $startTimestamp));
+        $endDate    = StationTime::toUtc(date('Y-m-d 23:59:59', $endTimestamp));
         $rangeHours = ($endTimestamp - $startTimestamp) / 3600;
 
+        try {
+            return $this->_respondWithData($type, $startDate, $endDate, $startTimestamp, $endTimestamp, $rangeHours, $stationToday);
+        } catch (Exception $e) {
+            log_message('error', 'Heatmap::getHeatmapData error: ' . $e->getMessage());
+            return $this->failServerError('An error occurred while retrieving heatmap data.');
+        }
+    }
+
+    /**
+     * Loads the heatmap rows (through the response cache for ranges above 48 hours) and builds the response.
+     *
+     * @param string $type           Validated weather field.
+     * @param string $startDate      Range start in UTC (Y-m-d H:i:s).
+     * @param string $endDate        Range end in UTC (Y-m-d H:i:s).
+     * @param int    $startTimestamp Requested start (its date part is a station-local date).
+     * @param int    $endTimestamp   Requested end (its date part is a station-local date).
+     * @param float  $rangeHours     Requested range length in hours.
+     * @param string $stationToday   Today's date (Y-m-d) in the station's time zone.
+     * @return ResponseInterface
+     */
+    private function _respondWithData(
+        string $type,
+        string $startDate,
+        string $endDate,
+        int $startTimestamp,
+        int $endTimestamp,
+        float $rangeHours,
+        string $stationToday
+    ): ResponseInterface {
         // Disable caching for short ranges (≤48 h) due to timezone differences
-        if ($rangeHours <= self::CACHE_MIN_RANGE_HOURS) {
+        if ($rangeHours <= StationTime::CACHE_MIN_RANGE_HOURS) {
             $rawData = $this->weatherDataModel->getWeatherHistoryGrouped($startDate, $endDate, self::GROUP_INTERVAL, $type);
 
             if (empty($rawData)) {
@@ -145,17 +142,7 @@ class Heatmap extends ResourceController
             $rawData = $this->weatherDataModel->getWeatherHistoryGrouped($startDate, $endDate, self::GROUP_INTERVAL, $type);
 
             if (!empty($rawData)) {
-                $endDay = date('Y-m-d', $endTimestamp);
-
-                if ($endDay >= $stationToday) {
-                    $ttl = self::CACHE_TTL_CURRENT;
-                } elseif ($endDay >= date('Y-m-d', strtotime($stationToday . ' -' . self::CACHE_RECENT_DAYS_THRESHOLD . ' days'))) {
-                    $ttl = self::CACHE_TTL_RECENT;
-                } else {
-                    $ttl = self::CACHE_TTL_HISTORICAL;
-                }
-
-                cache()->save($cacheKey, $rawData, $ttl);
+                cache()->save($cacheKey, $rawData, StationTime::cacheTtl(date('Y-m-d', $endTimestamp), $stationToday));
             }
         }
 

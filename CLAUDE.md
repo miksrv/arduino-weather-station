@@ -86,7 +86,7 @@ arduino-weather-station/
 │   ├── public/locales/    # i18n translation files (en/, ru/)
 │   ├── styles/            # Global SASS + light/dark theme CSS
 │   ├── tools/             # Utility functions, unit tests
-│   └── ui/                # Small UI primitives (theme-switcher, comparison-icon, scroll-rail — the one horizontal scroller)
+│   └── ui/                # Small UI primitives (theme-switcher, scroll-rail — the one horizontal scroller)
 ├── server/                # CodeIgniter 4 backend
 │   ├── app/
 │   │   ├── Commands/      # spark CLI commands (system:* — see Development Commands)
@@ -96,7 +96,7 @@ arduino-weather-station/
 │   │   ├── Libraries/     # External API clients (OpenWeather, WeatherAPI, VisualCrossing, OpenMeteo, Metar, NarodMon) + AnomalyDetector, SnowpackCalculator, ForecastAggregator, ObservatorySafety, EventFeedBuilder, DevWeatherGenerator
 │   │   ├── Models/        # DB models (RawWeatherDataModel, Hourly/DailyAveragesModel, ForecastWeatherDataModel, ClimateModel, PrecipitationModel, AnomalyModel, AnomalyLogModel)
 │   │   └── Config/        # Routes.php, app configuration
-│   └── tests/             # PHPUnit test suites (unit/, database/, session/)
+│   └── tests/             # PHPUnit tests (unit/)
 ├── models/                # 3D-printable STL/CAD files for enclosure
 ├── docs/                  # Markdown docs (architecture, backend, frontend, testing, etc.) + screenshots
 ├── requirements/          # Feature proposal specs (not yet implemented — e.g. records, wind analysis, solar dashboard, anomaly push notifications)
@@ -254,7 +254,7 @@ CodeIgniter dotted-key env vars — database (`database.production.*`), app coor
 
 ### Server
 - PHPUnit 11.5, config in `server/phpunit.xml.dist`
-- Tests in `server/tests/unit/`, `server/tests/database/`
+- Tests in `server/tests/unit/`
 - Coverage collected from `server/app/**/*.php` (excludes views and routes)
 
 ### Client

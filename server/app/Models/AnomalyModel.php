@@ -83,10 +83,7 @@ class AnomalyModel
                 ->orderBy('date', 'ASC')
                 ->findAll();
 
-            $dailyArr  = array_map(
-                fn($r) => $r instanceof \CodeIgniter\Entity\Entity ? $r->toRawArray() : (is_array($r) ? $r : (array) $r),
-                $dailyRows
-            );
+            $dailyArr  = to_raw_arrays($dailyRows);
             $sweSeries = $this->snowpack->computeSWESeries($dailyArr);
 
             $currentSWE = !empty($sweSeries) ? end($sweSeries)['swe'] : 0.0;
@@ -168,10 +165,7 @@ class AnomalyModel
                 ->orderBy('date', 'ASC')
                 ->findAll();
 
-            $allRowsArr = array_map(
-                fn($r) => $r instanceof \CodeIgniter\Entity\Entity ? $r->toRawArray() : (is_array($r) ? $r : (array) $r),
-                $allRows
-            );
+            $allRowsArr = to_raw_arrays($allRows);
 
             // Group rows by hydrological season (Oct 1 – May 31 only; skip Jun–Sep off-season rows)
             $seasons = [];
@@ -386,7 +380,7 @@ class AnomalyModel
                 ->first();
 
             return $row
-                ? ($row instanceof \CodeIgniter\Entity\Entity ? $row->toRawArray() : (is_array($row) ? $row : (array) $row))
+                ? to_raw_array($row)
                 : [];
         } catch (\Exception $e) {
             log_message('error', 'AnomalyModel::_getTodayRow error: ' . $e->getMessage());
@@ -447,10 +441,7 @@ class AnomalyModel
                     ->orderBy('date', 'ASC')
                     ->findAll();
 
-                $pastArr   = array_map(
-                    fn($r) => $r instanceof \CodeIgniter\Entity\Entity ? $r->toRawArray() : (is_array($r) ? $r : (array) $r),
-                    $pastRows
-                );
+                $pastArr   = to_raw_arrays($pastRows);
                 $pastSeries = $this->snowpack->computeSWESeries($pastArr);
 
                 if (!empty($pastSeries)) {

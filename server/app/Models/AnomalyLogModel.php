@@ -301,23 +301,6 @@ class AnomalyLogModel extends Model
     }
 
     /**
-     * Returns the currently open row for the given anomaly type, or null if
-     * no open row exists. Used to prevent duplicate open entries.
-     *
-     * @param string $type Anomaly type key.
-     * @return array|null Row data or null.
-     */
-    public function getOpenByType(string $type): ?array
-    {
-        $row = $this
-            ->where('type', $type)
-            ->where('end_date IS NULL')
-            ->first();
-
-        return $row ? (array) $row : null;
-    }
-
-    /**
      * Returns daily active-anomaly counts for the past $days calendar days.
      *
      * For each date, counts how many anomaly_log rows were active on that date:

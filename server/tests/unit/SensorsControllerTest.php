@@ -186,6 +186,21 @@ final class SensorsControllerTest extends CIUnitTestCase
     }
 
     /**
+     * A tiny float (dusk UV) is rounded instead of failing the model's `decimal` rule as "1.0E-5".
+     */
+    public function testTinyFloatValueDoesNotFailValidation(): void
+    {
+        putenv('app.arduino.token=test_sensor_token_12345');
+
+        $result = $this->post('sensors?token=test_sensor_token_12345', ['uv' => '0.00001']);
+
+        putenv('app.arduino.token=');
+
+        $this->assertNotSame(422, $result->response()->getStatusCode());
+        $this->assertNotSame(400, $result->response()->getStatusCode());
+    }
+
+    /**
      * An invalid single field is dropped while the valid ones are still stored.
      */
     public function testInvalidFieldIsDroppedNotWholeReading(): void

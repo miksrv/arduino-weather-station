@@ -214,6 +214,19 @@ final class RawWeatherDataModelTest extends CIUnitTestCase
     // SEC-08: Interval allowlist validation
     // -------------------------------------------------------------------------
 
+    public function testIntervalSecondsMapsAllowedIntervals(): void
+    {
+        $this->assertSame(600, RawWeatherDataModel::intervalSeconds('10 MINUTE'));
+        $this->assertSame(3600, RawWeatherDataModel::intervalSeconds('1 hour'));
+        $this->assertSame(86400, RawWeatherDataModel::intervalSeconds('1 DAY'));
+    }
+
+    public function testIntervalSecondsThrowsForUnknownInterval(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        RawWeatherDataModel::intervalSeconds('1 WEEK');
+    }
+
     public function testGetWeatherHistoryGroupedThrowsForInvalidInterval(): void
     {
         $this->expectException(\InvalidArgumentException::class);

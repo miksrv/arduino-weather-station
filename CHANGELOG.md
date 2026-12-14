@@ -1,5 +1,26 @@
 # CHANGELOG
 
+## 3.10.4
+
+### Patch Changes
+
+- A page served from the service worker cache (site down, API up) refetches its data from the API on load instead of showing the cached server state until the first polling tick; stale data is also refetched on tab focus and reconnect
+- The service worker treats a 5xx from the site as a failed network and serves the cached page
+- The app bar computes the reading age after mount, so a cached page hydrates without a mismatch
+- API: removed the default 2-day `Expires` from `.htaccess`, which added a second `Cache-Control: max-age=172800` to every response (including `/current/text`)
+- API: JSON and CSV responses are gzip-compressed; dropped `Vary: User-Agent`
+- API: conditional requests still get 304 when Apache appends `-gzip` to the ETag of a compressed response
+- API: history/heatmap grouping uses fixed interval lengths (no off-by-one-second buckets); history and heatmap DB errors return a JSON 500
+- API: tiny sensor values (e.g. UV 1e-5) no longer reject the whole station reading; failed hourly/daily average saves are logged
+- API: `/anomaly/history` rejects seasons in the future
+- Client dependencies updated (Next.js 16.5.1, Redux Toolkit 2.16, i18next 27, react-i18next 18, next-i18next 16.5.3, jest-dom 8, Sass 1.109, typescript-eslint 8.75); server dependencies updated (CodeIgniter 4.7.7)
+- Removed dead client code: unused `update.ts`, `tools/localstorage.ts`, `ui/comparison-icon`, unused weather/forecast helpers, commented-out code, 12 unused i18n keys
+- Client: shared `preparePage()` for the pages' `getServerSideProps` start and `getChartTooltipRow()` for the repeated chart tooltip row
+- Removed dead server code (`Config\WeatherConditions`, `AnomalyLogModel::getOpenByType()`, CodeIgniter example tests)
+- Server: shared `StationTime` (station time zone, cache TTL tiers), `DateRangeValidator` (start/end date checks) and `to_raw_array()` helpers replace copies in controllers, models and commands
+- History pages with a date range are indexable again (they only point their canonical at `/history`, no more `noindex` next to it)
+- Climate, precipitation and anomaly pages prefetch the current reading on the server, so the app bar is filled in the first HTML
+
 ## 3.10.3
 
 ### Patch Changes

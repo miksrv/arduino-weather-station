@@ -1,11 +1,10 @@
 import type { GetServerSidePropsResult, NextPage } from 'next'
 import Head from 'next/head'
 import { useTranslation } from 'next-i18next/pages'
-import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations'
 import { generateNextSeo } from 'next-seo/pages'
 
-import { API, ApiType, setLocale } from '@/api'
-import { prefetchQueries } from '@/api/ssr'
+import { API, ApiType } from '@/api'
+import { preparePage } from '@/api/ssr'
 import { wrapper } from '@/api/store'
 import AppLayout from '@/components/app-layout'
 import PageHeader from '@/components/page-header'
@@ -16,7 +15,6 @@ import WidgetFloodRisk from '@/components/widget-flood-risk'
 import WidgetParameterZScore from '@/components/widget-parameter-z-score'
 import WidgetSnowpackChart from '@/components/widget-snowpack-chart'
 import { getPageSeo } from '@/tools/seo'
-import { LocaleType } from '@/tools/types'
 
 import styles from './anomaly.module.sass'
 
@@ -137,12 +135,10 @@ const AnomalyPage: NextPage<object> = () => {
 export const getServerSideProps = wrapper.getServerSideProps(
     (store) =>
         async (context): Promise<GetServerSidePropsResult<object>> => {
-            const locale: LocaleType = (context.locale as LocaleType) ?? 'en'
-            const translations = await serverSideTranslations(locale, ['common'])
-
-            store.dispatch(setLocale(locale))
-
-            await prefetchQueries(store, [API.endpoints.getAnomaly.initiate()])
+            const translations = await preparePage(store, context.locale, [
+                API.endpoints.getCurrent.initiate(),
+                API.endpoints.getAnomaly.initiate()
+            ])
 
             return { props: { ...translations } }
         }

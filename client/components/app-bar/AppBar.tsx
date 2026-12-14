@@ -9,7 +9,7 @@ import StatusBadge from '@/components/status-badge'
 import useClientOnly from '@/hooks/useClientOnly'
 import { POLLING_INTERVAL_CURRENT } from '@/tools/constants'
 import { formatDate, timeAgo } from '@/tools/date'
-import { getStationStatus } from '@/tools/helpers'
+import { getStationStatus, StationStatus } from '@/tools/helpers'
 import ThemeSwitcher from '@/ui/theme-switcher'
 
 import styles from './styles.module.sass'
@@ -27,8 +27,18 @@ const AppBar: React.FC<HeaderProps> = ({ onMenuClick }) => {
         pollingInterval: POLLING_INTERVAL_CURRENT
     })
 
+    // The age of a reading depends on the clock, so it is counted after mount only: the server HTML (or a copy of
+    // it cached by the service worker) is hydrated with what the server knew, without a text mismatch.
     // No answer at all reads as offline, like a reading that is hours old
-    const status = current ? getStationStatus(current.isStale, current.lastUpdated) : 'offline'
+    const getStatus = (): StationStatus => {
+        if (!current) {
+            return 'offline'
+        }
+
+        return isClient ? getStationStatus(current.isStale, current.lastUpdated) : current.isStale ? 'stale' : 'online'
+    }
+
+    const status = getStatus()
 
     return (
         <header className={styles.appBar}>
@@ -51,7 +61,7 @@ const AppBar: React.FC<HeaderProps> = ({ onMenuClick }) => {
                     ) : (
                         <div>
                             <div>{formatDate(current?.date, t('date-full-format'))}</div>
-                            <div className={styles.timeAgo}>{timeAgo(current?.date)}</div>
+                            <div className={styles.timeAgo}>{isClient ? timeAgo(current?.date) : '\u00a0'}</div>
                         </div>
                     )}
                 </div>

@@ -3,12 +3,11 @@ import { useMemo } from 'react'
 import type { GetServerSidePropsResult, NextPage } from 'next'
 import Head from 'next/head'
 import { useTranslation } from 'next-i18next/pages'
-import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations'
 import { generateNextSeo } from 'next-seo/pages'
 
-import { API, ApiModel, setLocale } from '@/api'
+import { API, ApiModel } from '@/api'
 import { urlAPI } from '@/api/api'
-import { prefetchQueries } from '@/api/ssr'
+import { preparePage } from '@/api/ssr'
 import { wrapper } from '@/api/store'
 import AppLayout from '@/components/app-layout'
 import JsonLd from '@/components/json-ld'
@@ -22,7 +21,6 @@ import { POLLING_INTERVAL_CURRENT, POLLING_INTERVAL_FORECAST } from '@/tools/con
 import { getRecentDateRange } from '@/tools/date'
 import { getPageSeo } from '@/tools/seo'
 import { getDatasetSchema, getWebSiteSchema } from '@/tools/structured-data'
-import { LocaleType } from '@/tools/types'
 import { filterRecentData, getMinMaxValues } from '@/tools/weather'
 
 type IndexPageProps = object
@@ -33,10 +31,6 @@ type WidgetType = Pick<WidgetSensorProps, 'title' | 'unit' | 'icon'> & {
 
 const IndexPage: NextPage<IndexPageProps> = () => {
     const { i18n, t } = useTranslation()
-
-    // const { data: forecastHourly, isLoading: hourlyLoading } = API.useGetForecastQuery('hourly', {
-    //     pollingInterval: POLLING_INTERVAL_FORECAST
-    // })
 
     const { data: forecastDaily, isLoading: dailyLoading } = API.useGetForecastQuery('daily', {
         pollingInterval: POLLING_INTERVAL_FORECAST
@@ -171,12 +165,7 @@ const IndexPage: NextPage<IndexPageProps> = () => {
 export const getServerSideProps = wrapper.getServerSideProps(
     (store) =>
         async (context): Promise<GetServerSidePropsResult<IndexPageProps>> => {
-            const locale: LocaleType = (context.locale as LocaleType) ?? 'en'
-            const translations = await serverSideTranslations(locale, ['common'])
-
-            store.dispatch(setLocale(locale))
-
-            await prefetchQueries(store, [
+            const translations = await preparePage(store, context.locale, [
                 API.endpoints.getCurrent.initiate(),
                 API.endpoints.getForecast.initiate('daily')
             ])

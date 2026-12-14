@@ -46,3 +46,31 @@ if (!function_exists('mmHg_to_hPa')) {
         return round($pressure * 1.33322);
     }
 }
+
+if (!function_exists('to_raw_array')) {
+    /**
+     * Normalises a model row (Entity, array or object) to a plain column-keyed array.
+     *
+     * @param mixed $row Row returned by a model.
+     * @return array
+     */
+    function to_raw_array(mixed $row): array
+    {
+        return $row instanceof \CodeIgniter\Entity\Entity
+            ? $row->toRawArray()
+            : (is_array($row) ? $row : (array) $row);
+    }
+}
+
+if (!function_exists('to_raw_arrays')) {
+    /**
+     * Normalises a list of model rows to plain column-keyed arrays.
+     *
+     * @param array $rows Rows returned by a model.
+     * @return array
+     */
+    function to_raw_arrays(array $rows): array
+    {
+        return array_map('to_raw_array', $rows);
+    }
+}

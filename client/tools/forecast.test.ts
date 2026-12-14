@@ -9,8 +9,7 @@ import {
     getTemperatureBounds,
     getTemperatureHue,
     getWindLevel,
-    isNightHour,
-    sumHourlyPrecipitation
+    isNightHour
 } from './forecast'
 
 describe('forecast', () => {
@@ -93,13 +92,6 @@ describe('forecast', () => {
             expect(findToday(days, '2026-10-24T20:00:00Z')).toBe(days[1])
             expect(findToday(days, '2026-10-24T08:00:00Z')).toBe(days[0])
             expect(findToday(undefined)).toBeUndefined()
-        })
-    })
-
-    describe('sumHourlyPrecipitation', () => {
-        it('adds the hours up to one decimal', () => {
-            expect(sumHourlyPrecipitation([{ precipitation: 0.12 }, { precipitation: 0.31 }, {}])).toBe(0.4)
-            expect(sumHourlyPrecipitation(undefined)).toBe(0)
         })
     })
 

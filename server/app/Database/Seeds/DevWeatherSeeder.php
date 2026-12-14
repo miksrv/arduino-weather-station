@@ -12,7 +12,6 @@ use App\Models\HourlyAveragesModel;
 use App\Models\RawWeatherDataModel;
 use CodeIgniter\CLI\CLI;
 use CodeIgniter\Database\Seeder;
-use CodeIgniter\Entity\Entity;
 use Throwable;
 
 /**
@@ -236,10 +235,9 @@ class DevWeatherSeeder extends Seeder
         $closed = 0;
 
         foreach ($days as $dailyRow) {
-            $rowArr  = $dailyRow instanceof Entity ? $dailyRow->toRawArray() : (array) $dailyRow;
+            $rowArr  = to_raw_array($dailyRow);
             $dateStr = substr((string) $rowArr['date'], 0, 10);
-            $hourly  = array_map(
-                static fn ($r): array => $r instanceof Entity ? $r->toRawArray() : (array) $r,
+            $hourly  = to_raw_arrays(
                 $hourlyModel->where('date >=', $dateStr . ' 00:00:00')->where('date <=', $dateStr . ' 23:59:59')->orderBy('date', 'DESC')->findAll()
             );
 

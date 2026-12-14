@@ -125,6 +125,25 @@ final class HeatmapControllerTest extends CIUnitTestCase
     }
 
     /**
+     * A failing model query is logged and answered with 500, not left to the framework handler.
+     */
+    public function testModelExceptionReturns500(): void
+    {
+        $mockModel = $this->createMock(RawWeatherDataModel::class);
+        $mockModel->method('getWeatherHistoryGrouped')->willThrowException(new \RuntimeException('db down'));
+
+        $this->controller(Heatmap::class);
+        $this->setPrivateProperty($this->controller, 'weatherDataModel', $mockModel);
+
+        $this->request->setMethod('GET');
+        parse_str('type=temperature&start_date=2023-01-01&end_date=2023-01-31', $get);
+        $this->request->setGlobal('get', $get);
+
+        $result = $this->execute('getHeatmapData');
+        $this->assertSame(500, $result->response()->getStatusCode());
+    }
+
+    /**
      * Valid parameters with data → 200 JSON array.
      */
     public function testValidParamsWithDataReturns200(): void
@@ -227,18 +246,6 @@ final class HeatmapControllerTest extends CIUnitTestCase
         $this->request->setGlobal('get', ['type' => 'temperature', 'start_date' => $today, 'end_date' => $today]);
 
         $this->assertSame(200, $this->execute('getHeatmapData')->response()->getStatusCode());
-    }
-
-    /**
-     * Cache TTL constants are defined with expected values.
-     */
-    public function testCacheTtlConstants(): void
-    {
-        $this->assertSame(60 * 60, Heatmap::CACHE_TTL_RECENT);
-        $this->assertSame(5 * 60, Heatmap::CACHE_TTL_CURRENT);
-        $this->assertSame(604800, Heatmap::CACHE_TTL_HISTORICAL);
-        $this->assertSame(48, Heatmap::CACHE_MIN_RANGE_HOURS);
-        $this->assertSame(7, Heatmap::CACHE_RECENT_DAYS_THRESHOLD);
     }
 
     /**

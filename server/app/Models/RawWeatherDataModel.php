@@ -280,10 +280,30 @@ class RawWeatherDataModel extends Model
             ->select('DATE_FORMAT(date, "%Y-%m-%d %H:%i:00") as date,' . RawWeatherDataModel::getSelectAverageSQL($type))
             ->where('date >=', $startDate)
             ->where('date <=', $endDate)
-            ->groupBy("FLOOR(UNIX_TIMESTAMP(date)/" . (strtotime('+' . $groupInterval) - strtotime('now')) . ")")
+            ->groupBy("FLOOR(UNIX_TIMESTAMP(date)/" . RawWeatherDataModel::intervalSeconds($groupInterval) . ")")
             ->orderBy('date', 'ASC')
             ->get()
             ->getResultArray();
+    }
+
+    /**
+     * Length of an allowed GROUP BY interval in seconds.
+     *
+     * A fixed map instead of `strtotime('+' . $interval) - strtotime('now')`, which is off by one
+     * second whenever the two calls straddle a second boundary and then splits the buckets wrongly.
+     *
+     * @param string $groupInterval One of '10 MINUTE', '1 HOUR', '1 DAY' (case-insensitive).
+     * @return int Seconds.
+     * @throws \InvalidArgumentException When the interval is not allowed.
+     */
+    public static function intervalSeconds(string $groupInterval): int
+    {
+        return match (strtoupper($groupInterval)) {
+            '10 MINUTE' => 600,
+            '1 HOUR'    => 3600,
+            '1 DAY'     => 86400,
+            default     => throw new \InvalidArgumentException('Invalid groupInterval value: ' . $groupInterval),
+        };
     }
 
     /**

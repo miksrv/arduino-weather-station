@@ -6,7 +6,6 @@ use App\Libraries\EventFeedBuilder;
 use App\Models\AnomalyLogModel;
 use App\Models\HourlyAveragesModel;
 use App\Models\RawWeatherDataModel;
-use CodeIgniter\Entity\Entity;
 use CodeIgniter\HTTP\ResponseInterface;
 use CodeIgniter\RESTful\ResourceController;
 use DateTime;
@@ -105,10 +104,7 @@ class Events extends ResourceController
 
             $rawRows = $this->weatherDataModel->getRowsSince($windowStart);
 
-            $rawRowsArr = array_map(
-                fn($r) => $r instanceof Entity ? $r->toRawArray() : (is_array($r) ? $r : (array) $r),
-                $rawRows
-            );
+            $rawRowsArr = to_raw_arrays($rawRows);
 
             // Hourly averages (from the start of the window's first hour) feed the
             // precipitation events and stand in for the station when it is offline.
@@ -117,10 +113,7 @@ class Events extends ResourceController
                 ->orderBy('date', 'ASC')
                 ->findAll();
 
-            $hourlyRowsArr = array_map(
-                fn($r) => $r instanceof Entity ? $r->toRawArray() : (is_array($r) ? $r : (array) $r),
-                $hourlyRows
-            );
+            $hourlyRowsArr = to_raw_arrays($hourlyRows);
 
             $anomalyRows = $this->anomalyLogModel->getAnomaliesTouchingWindow(
                 $windowStart->format('Y-m-d'),

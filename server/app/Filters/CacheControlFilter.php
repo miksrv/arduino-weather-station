@@ -72,10 +72,24 @@ class CacheControlFilter implements FilterInterface
 
         $ifNoneMatch = $request->getHeaderLine('If-None-Match');
 
-        if ($ifNoneMatch !== '' && in_array($etag, array_map('trim', explode(',', $ifNoneMatch)), true)) {
+        if ($ifNoneMatch !== '' && in_array($etag, array_map([self::class, 'stripEncodingSuffix'], explode(',', $ifNoneMatch)), true)) {
             return $response->setStatusCode(304)->setBody('');
         }
 
         return null;
+    }
+
+    /**
+     * Removes the suffix Apache adds to an ETag when it compresses the response.
+     *
+     * mod_deflate (and mod_brotli) turn `W/"abc"` into `W/"abc-gzip"` (`-br`), so the browser revalidates with that
+     * value; without the suffix removed it would never match the ETag computed here and every revalidation would be a 200.
+     *
+     * @param string $tag One entity tag from If-None-Match.
+     * @return string The tag without surrounding spaces and without the encoding suffix.
+     */
+    public static function stripEncodingSuffix(string $tag): string
+    {
+        return (string) preg_replace('/-(gzip|br)"$/', '"', trim($tag));
     }
 }

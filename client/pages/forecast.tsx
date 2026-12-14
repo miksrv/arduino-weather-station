@@ -3,18 +3,16 @@ import { useMemo } from 'react'
 import type { GetServerSidePropsResult, NextPage } from 'next'
 import Head from 'next/head'
 import { useTranslation } from 'next-i18next/pages'
-import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations'
 import { generateNextSeo } from 'next-seo/pages'
 
-import { API, setLocale } from '@/api'
-import { prefetchQueries } from '@/api/ssr'
+import { API } from '@/api'
+import { preparePage } from '@/api/ssr'
 import { wrapper } from '@/api/store'
 import AppLayout from '@/components/app-layout'
 import PageHeader from '@/components/page-header'
 import { POLLING_INTERVAL_CURRENT, POLLING_INTERVAL_FORECAST } from '@/tools/constants'
 import { findToday } from '@/tools/forecast'
 import { getPageSeo } from '@/tools/seo'
-import { LocaleType } from '@/tools/types'
 import WidgetForecastDaily from '@/widgets/widget-forecast-daily'
 import WidgetForecastDetails from '@/widgets/widget-forecast-details'
 import WidgetForecastHourly from '@/widgets/widget-forecast-hourly'
@@ -96,12 +94,7 @@ const ForecastPage: NextPage<ForecastPageProps> = () => {
 export const getServerSideProps = wrapper.getServerSideProps(
     (store) =>
         async (context): Promise<GetServerSidePropsResult<ForecastPageProps>> => {
-            const locale: LocaleType = (context.locale as LocaleType) ?? 'en'
-            const translations = await serverSideTranslations(locale, ['common'])
-
-            store.dispatch(setLocale(locale))
-
-            await prefetchQueries(store, [
+            const translations = await preparePage(store, context.locale, [
                 API.endpoints.getCurrent.initiate(),
                 API.endpoints.getForecast.initiate('hourly'),
                 API.endpoints.getForecast.initiate('daily')

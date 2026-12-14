@@ -64,6 +64,22 @@ final class CacheControlFilterTest extends CIUnitTestCase
         $this->assertSame('', (string) $result->getBody());
     }
 
+    public function testReturns304WhenApacheAddedAnEncodingSuffixToTheEtag(): void
+    {
+        $hash = hash('sha256', '{"a":1}');
+
+        foreach (['gzip', 'br'] as $encoding) {
+            $result = $this->filter->after(
+                $this->_request('GET', 'W/"other", W/"' . $hash . '-' . $encoding . '"'),
+                $this->_response('{"a":1}'),
+                ['60']
+            );
+
+            $this->assertNotNull($result, $encoding);
+            $this->assertSame(304, $result->getStatusCode());
+        }
+    }
+
     public function testSkipsNonGetAndErrorResponses(): void
     {
         $post = $this->_response('{"a":1}');

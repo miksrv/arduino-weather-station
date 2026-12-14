@@ -71,11 +71,16 @@ describe('AppBar', () => {
         expect(screen.getByText('1 January 2024, 12:00')).toBeInTheDocument()
     })
 
-    it('shows timeAgo when data is available', () => {
+    it('shows timeAgo after mount only, so the server HTML hydrates without a clock-dependent text', () => {
         useGetCurrentQuery.mockReturnValue({
             data: { date: '2024-01-01T12:00:00Z' },
             isLoading: false
         })
+        const { unmount } = render(<AppBar />)
+        expect(screen.queryByText('5 minutes ago')).not.toBeInTheDocument()
+        unmount()
+
+        useClientOnly.mockReturnValue(true)
         render(<AppBar />)
         expect(screen.getByText('5 minutes ago')).toBeInTheDocument()
     })

@@ -190,6 +190,8 @@ class Sensors extends ResourceController
             return null;
         }
 
-        return $integer ? (int) round($number) : $number;
+        // Two decimals: a tiny float (e.g. UV 0.00001) casts to "1.0E-5", which the model's `decimal` rule rejects
+        // and would throw away the whole reading
+        return $integer ? (int) round($number) : round($number, 2);
     }
 }

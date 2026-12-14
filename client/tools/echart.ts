@@ -62,6 +62,19 @@ export const getChartTooltipStyle = (theme?: string) => {
     }
 }
 
+/**
+ * One tooltip line: a colour square, the series name and its value.
+ * `styles` is the calling CSS module, which includes `+mixins.chartTooltip` (`chartTooltipItem`, `icon`, `label`, `value`).
+ */
+export const getChartTooltipRow = (
+    styles: Readonly<Record<string, string>>,
+    color: string,
+    name: string,
+    value: string
+): string =>
+    `<div class="${styles.chartTooltipItem}"><span class="${styles.icon}" style="background-color: ${color};"></span> ` +
+    `<span class="${styles.label}">${name}<span class="${styles.value}">${value}</span></span></div>`
+
 /** Common chart option: transparent background (the card shows through), grid and legend in theme colours. */
 export const getEChartBaseConfig = (theme: string | undefined = 'dark'): Partial<EChartsOption> => {
     const tokens = getChartTokens(theme)

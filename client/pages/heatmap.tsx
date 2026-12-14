@@ -4,10 +4,10 @@ import { DatePicker, Select, Spinner } from 'simple-react-ui-kit'
 import type { GetServerSidePropsResult, NextPage } from 'next'
 import Head from 'next/head'
 import { useTranslation } from 'next-i18next/pages'
-import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations'
 import { generateNextSeo } from 'next-seo/pages'
 
-import { API, ApiType, setLocale } from '@/api'
+import { API, ApiType } from '@/api'
+import { preparePage } from '@/api/ssr'
 import { wrapper } from '@/api/store'
 import { Maybe } from '@/api/types'
 import AppLayout from '@/components/app-layout'
@@ -16,7 +16,6 @@ import WidgetHeatmap from '@/components/widget-heatmap'
 import { formatDate, formatDateRange, getCurrentDate, getHalfYearDate } from '@/tools/date'
 import { getDiurnalProfile, getHeatmapStats, getHistogram, toHeatmapPoints } from '@/tools/heatmap'
 import { getPageSeo } from '@/tools/seo'
-import { LocaleType } from '@/tools/types'
 import WidgetDiurnalProfile from '@/widgets/widget-diurnal-profile'
 import WidgetHeatmapSummary from '@/widgets/widget-heatmap-summary'
 import WidgetValueDistribution from '@/widgets/widget-value-distribution'
@@ -140,10 +139,7 @@ const HeatmapPage: NextPage<HeatmapPageProps> = () => {
 export const getServerSideProps = wrapper.getServerSideProps(
     (store) =>
         async (context): Promise<GetServerSidePropsResult<HeatmapPageProps>> => {
-            const locale: LocaleType = (context.locale as LocaleType) ?? 'en'
-            const translations = await serverSideTranslations(locale, ['common'])
-
-            store.dispatch(setLocale(locale))
+            const translations = await preparePage(store, context.locale)
 
             return { props: { ...translations } }
         }

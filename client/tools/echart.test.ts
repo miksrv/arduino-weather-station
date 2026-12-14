@@ -1,4 +1,10 @@
-import { getChartTokens, getChartTooltipStyle, getEChartBaseConfig, verticalGradient } from './echart'
+import {
+    getChartTokens,
+    getChartTooltipRow,
+    getChartTooltipStyle,
+    getEChartBaseConfig,
+    verticalGradient
+} from './echart'
 
 describe('getChartTokens', () => {
     it('returns dark tokens by default and for unknown themes', () => {
@@ -64,5 +70,16 @@ describe('getEChartBaseConfig', () => {
             bottom: 0,
             icon: 'roundRect'
         })
+    })
+})
+
+describe('getChartTooltipRow', () => {
+    it('renders the colour square, the name and the value with the given classes', () => {
+        const classes = { chartTooltipItem: 'item', icon: 'icon', label: 'label', value: 'value' }
+
+        expect(getChartTooltipRow(classes, '#ff0000', 'Temperature', '5 °C')).toBe(
+            '<div class="item"><span class="icon" style="background-color: #ff0000;"></span> ' +
+                '<span class="label">Temperature<span class="value">5 °C</span></span></div>'
+        )
     })
 })

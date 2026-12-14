@@ -226,21 +226,6 @@ final class PrecipitationControllerTest extends CIUnitTestCase
     }
 
     // -------------------------------------------------------------------------
-    // Constants
-    // -------------------------------------------------------------------------
-
-    /**
-     * Cache TTL constants must have the expected values.
-     */
-    public function testCacheTtlConstants(): void
-    {
-        $this->assertSame(60 * 60, Precipitation::CACHE_TTL_RECENT);
-        $this->assertSame(5 * 60, Precipitation::CACHE_TTL_CURRENT);
-        $this->assertSame(604800, Precipitation::CACHE_TTL_HISTORICAL);
-        $this->assertSame(7, Precipitation::CACHE_RECENT_DAYS_THRESHOLD);
-    }
-
-    // -------------------------------------------------------------------------
     // Route smoke test (FeatureTestTrait)
     // -------------------------------------------------------------------------
 
